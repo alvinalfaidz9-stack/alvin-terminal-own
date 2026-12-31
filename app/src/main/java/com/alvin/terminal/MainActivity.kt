@@ -36,12 +36,29 @@ class MainActivity : Activity() {
             setSingleLine(true)
         }
         val barisUtama = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val barAktivitas = TextView(this).apply {
-            text = "\u2630\n\n\u25a4\n\n\u2315\n\n\u2387\n\n\u25b7\n\n\u2699"
-            textSize = 14f; gravity = android.view.Gravity.CENTER_HORIZONTAL
-            setTextColor(Color.rgb(133,133,133)); setBackgroundColor(Color.rgb(51,51,51))
-            setPadding(10,16,10,16)
+        val barAktivitas = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(51,51,51)); setPadding(6,12,6,12)
         }
+        fun tombolSamping(ikon: String, aksi: () -> Unit) {
+            val b = Button(this).apply {
+                text = ikon; textSize = 15f
+                setTextColor(Color.rgb(180,180,180)); setBackgroundColor(Color.TRANSPARENT)
+                setPadding(4,10,4,10)
+                setOnClickListener { aksi() }
+            }
+            barAktivitas.addView(b)
+        }
+        fun jalanin(cmd: String) {
+            print("$ " + cmd + "\n")
+            thread { try { shellIn?.write(cmd + "\n"); shellIn?.flush() } catch (e: Exception) {} }
+        }
+        tombolSamping("\u2630") { output.text = "" }
+        tombolSamping("\u25a4") { jalanin("ls -la") }
+        tombolSamping("\u2315") { input.setText("find . -name \"*\"*"); input.setSelection(14) }
+        tombolSamping("\u2387") { jalanin("git status") }
+        tombolSamping("\u25b7") { jalanin("node -v; php -v; git --version") }
+        tombolSamping("\u2699") { print("\nPerintah bawaan: help, ai <tanya>, ai-key, js, py, clear\n$ ") }
         barisUtama.addView(barAktivitas, LinearLayout.LayoutParams(-2,-1))
         barisUtama.addView(scroll, LinearLayout.LayoutParams(0,-1,1f))
         root.addView(barisUtama, LinearLayout.LayoutParams(-1,0,1f))
