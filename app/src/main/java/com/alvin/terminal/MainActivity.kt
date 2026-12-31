@@ -1,0 +1,125 @@
+package com.alvin.terminal
+
+import android.app.Activity
+import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Bundle
+import android.view.KeyEvent
+import android.view.inputmethod.EditorInfo
+import android.widget.*
+import java.io.*
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.concurrent.thread
+
+class MainActivity : Activity() {
+    private lateinit var output: TextView
+    private lateinit var scroll: ScrollView
+    private lateinit var input: EditText
+    private var shellIn: BufferedWriter? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.BLACK) }
+        scroll = ScrollView(this)
+        output = TextView(this).apply {
+            setTextColor(Color.rgb(0,255,120)); typeface = Typeface.MONOSPACE
+            textSize = 14f; setPadding(24,24,24,24)
+        }
+        scroll.addView(output)
+        input = EditText(this).apply {
+            hint = "ketik perintah, atau: ai <pertanyaan>"
+            setHintTextColor(Color.GRAY); setTextColor(Color.WHITE)
+            typeface = Typeface.MONOSPACE; imeOptions = EditorInfo.IME_ACTION_SEND
+            setSingleLine(true)
+        }
+        root.addView(scroll, LinearLayout.LayoutParams(-1,0,1f))
+        root.addView(input)
+        setContentView(root)
+
+        print("ALVIN TERMINAL v1\nTerminal bikinan sendiri.\n")
+        print("Perintah bawaan: help, ai, ai-key, clear\n\n$ ")
+        startShell()
+
+        input.setOnEditorActionListener { _, action, event ->
+            if (action == EditorInfo.IME_ACTION_SEND ||
+                (event != null && event.keyCode == KeyEvent.KEYCODE_ENTER)) {
+                val cmd = input.text.toString().trim()
+                input.setText("")
+                handle(cmd)
+                true
+            } else false
+        }
+    }
+
+    private fun print(s: String) {
+        runOnUiThread {
+            output.append(s)
+            scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+        }
+    }
+
+    private fun startShell() {
+        thread {
+            try {
+                val p = ProcessBuilder("/system/bin/sh").redirectErrorStream(true)
+                    .directory(File("/sdcard")).start()
+                shellIn = BufferedWriter(OutputStreamWriter(p.outputStream))
+                val reader = BufferedReader(InputStreamReader(p.inputStream))
+                val buf = CharArray(1024)
+                while (true) {
+                    val n = reader.read(buf)
+                    if (n < 0) break
+                    print(String(buf, 0, n))
+                }
+            } catch (e: Exception) { print("\nshell error: ${e.message}\n") }
+        }
+    }
+
+    private fun handle(cmd: String) {
+        print(cmd + "\n")
+        when {
+            cmd.isEmpty() -> print("$ ")
+            cmd == "clear" -> runOnUiThread { output.text = "$ " }
+            cmd == "help" -> print("help        daftar ini\nai <teks>   tanya AI\nai-key <k>  simpan API key Gemini\nclear       bersihin layar\nPerintah lain diteruskan ke shell Android: ls, cd, cat, ping, dll\n\n$ ")
+            cmd.startsWith("ai-key ") -> {
+                getSharedPreferences("alvin", MODE_PRIVATE).edit()
+                    .putString("gemini_key", cmd.removePrefix("ai-key ").trim()).apply()
+                print("API key tersimpan.\n\n$ ")
+            }
+            cmd.startsWith("ai ") -> askAI(cmd.removePrefix("ai "))
+            else -> thread {
+                try { shellIn?.apply { write(cmd + "\n"); flush() } }
+                catch (e: Exception) { print("error: ${e.message}\n") }
+                Thread.sleep(300); print("\n$ ")
+            }
+        }
+    }
+
+    private fun askAI(question: String) {
+        val key = getSharedPreferences("alvin", MODE_PRIVATE).getString("gemini_key", null)
+        if (key.isNullOrEmpty()) {
+            print("Belum ada API key. Ambil gratis di aistudio.google.com/apikey\nterus ketik: ai-key <key-kamu>\n\n$ ")
+            return
+        }
+        print("AI mikir...\n")
+        thread {
+            try {
+                val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$key")
+                val conn = url.openConnection() as HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.doOutput = true
+                val body = """{"contents":[{"parts":[{"text":${org.json.JSONObject.quote(question)}}]}]}"""
+                conn.outputStream.write(body.toByteArray())
+                val resp = (if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream)
+                    .bufferedReader().readText()
+                val text = org.json.JSONObject(resp)
+                    .getJSONArray("candidates").getJSONObject(0)
+                    .getJSONObject("content").getJSONArray("parts")
+                    .getJSONObject(0).getString("text")
+                print("\n$text\n\n$ ")
+            } catch (e: Exception) { print("\nAI error: ${e.message}\n\n$ ") }
+        }
+    }
+}
