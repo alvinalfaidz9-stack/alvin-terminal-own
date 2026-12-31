@@ -95,6 +95,7 @@ class MainActivity : Activity() {
                     .putString("gemini_key", cmd.removePrefix("ai-key ").trim()).apply()
                 print("API key tersimpan.\n\n$ ")
             }
+            cmd == "js" -> { jsMode = true; print("Mode JavaScript. Contoh: console.log(2+3)\nKetik keluar buat balik.\njs> ") }
             cmd.startsWith("ai ") -> askAI(cmd.removePrefix("ai "))
             else -> thread {
                 try { shellIn?.apply { write(cmd + "\n"); flush() } }
