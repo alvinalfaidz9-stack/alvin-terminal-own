@@ -17,6 +17,8 @@ class MainActivity : Activity() {
     private lateinit var scroll: ScrollView
     private lateinit var input: EditText
     private var shellIn: BufferedWriter? = null
+    private val riwayat = mutableListOf<String>()
+    private var riwayatIdx = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,6 +36,42 @@ class MainActivity : Activity() {
             setSingleLine(true)
         }
         root.addView(scroll, LinearLayout.LayoutParams(-1,0,1f))
+        val barisTombol = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun tombolEkstra(label: String, aksi: () -> Unit) {
+            val b = Button(this).apply {
+                text = label; textSize = 11f
+                setTextColor(Color.rgb(0,255,120)); setBackgroundColor(Color.rgb(30,30,30))
+                setPadding(8,4,8,4)
+                setOnClickListener { aksi() }
+            }
+            barisTombol.addView(b, LinearLayout.LayoutParams(0,-2,1f))
+        }
+        fun kirimMentah(t: String) { thread { try { shellIn?.write(t); shellIn?.flush() } catch (e: Exception) {} } }
+        tombolEkstra("ESC") { input.setText("") }
+        tombolEkstra("TAB") {
+            val kata = input.text.toString().substringAfterLast(' ')
+            val perintah = listOf("apk","cat","cd","clear","cp","curl","echo","exit","git","grep","help","ls","mkdir","mv","nano","node","npm","php","ping","pwd","rm","touch","uname","wget","whoami","ai","js","py")
+            val cocok = perintah.filter { it.startsWith(kata) && kata.isNotEmpty() }
+            if (cocok.size == 1) {
+                val awal = input.text.toString().dropLast(kata.length)
+                input.setText(awal + cocok[0] + " "); input.setSelection(input.text.length)
+            } else if (cocok.size > 1) print("\n" + cocok.joinToString("  ") + "\n$ ")
+        }
+        tombolEkstra("\u2191") {
+            if (riwayat.isNotEmpty() && riwayatIdx > 0) {
+                riwayatIdx--; input.setText(riwayat[riwayatIdx]); input.setSelection(input.text.length)
+            }
+        }
+        tombolEkstra("\u2193") {
+            if (riwayatIdx < riwayat.size - 1) {
+                riwayatIdx++; input.setText(riwayat[riwayatIdx]); input.setSelection(input.text.length)
+            } else { riwayatIdx = riwayat.size; input.setText("") }
+        }
+        tombolEkstra("HOME") { input.setSelection(0) }
+        tombolEkstra("END") { input.setSelection(input.text.length) }
+        tombolEkstra("CTRL+C") { kirimMentah("\u0003"); print("^C\n") }
+        tombolEkstra("CTRL+L") { output.text = "" }
+        root.addView(barisTombol)
         root.addView(input)
         setContentView(root)
 
