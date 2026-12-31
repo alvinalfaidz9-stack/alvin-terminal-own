@@ -26,7 +26,7 @@ class MainActivity : Activity() {
         scroll = ScrollView(this)
         output = TextView(this).apply {
             setTextColor(Color.rgb(204,204,204)); typeface = Typeface.MONOSPACE
-            textSize = 11f; setPadding(24,24,24,24)
+            textSize = 10f; setPadding(24,24,24,24)
         }
         scroll.addView(output)
         input = EditText(this).apply {
@@ -62,11 +62,23 @@ class MainActivity : Activity() {
         tombolSamping("\u2699") { print("\nPerintah bawaan: help, ai <tanya>, ai-key, js, py, clear\n$ ") }
         barisUtama.addView(barAktivitas, LinearLayout.LayoutParams(-2,-1))
         barisUtama.addView(scroll, LinearLayout.LayoutParams(0,-1,1f))
+        val barMenu = TextView(this).apply {
+            text = "  File   Edit   Pilihan   Tampilan   Jalankan   Terminal   Bantuan"
+            textSize = 9f; setTextColor(Color.rgb(204,204,204))
+            setBackgroundColor(Color.rgb(60,60,60)); setPadding(10,7,10,7)
+        }
+        root.addView(barMenu)
+        val barTab = TextView(this).apply {
+            text = "  \u25cf Terminal \u00d7    README.md \u00d7    package.json \u00d7"
+            textSize = 9f; setTextColor(Color.rgb(220,220,220))
+            setBackgroundColor(Color.rgb(37,37,38)); setPadding(10,7,10,7)
+        }
+        root.addView(barTab)
         root.addView(barisUtama, LinearLayout.LayoutParams(-1,0,1f))
         val barisTombol = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun tombolEkstra(label: String, aksi: () -> Unit) {
             val b = Button(this).apply {
-                text = label; textSize = 11f
+                text = label; textSize = 10f
                 setTextColor(Color.rgb(204,204,204)); setBackgroundColor(Color.rgb(30,30,30))
                 setPadding(8,4,8,4)
                 setOnClickListener { aksi() }
@@ -102,7 +114,7 @@ class MainActivity : Activity() {
         root.addView(input)
         val statusBar = TextView(this).apply {
             text = "  \u2387 main   Alpine 3.25   Node 26   PHP 8.5   UTF-8   LF"
-            textSize = 9f; setTextColor(Color.WHITE)
+            textSize = 8f; setTextColor(Color.WHITE)
             setBackgroundColor(Color.rgb(0,122,204)); setPadding(12,6,12,6)
         }
         root.addView(statusBar)
