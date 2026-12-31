@@ -66,11 +66,11 @@ class MainActivity : Activity() {
                 if (!java.io.File(rootfs, "bin/sh").exists()) {
                     print("Menyiapkan Linux Alpine, sekali saja...\n")
                     rootfs.mkdirs()
-                    val tar = java.io.File(cacheDir, "alpine.tar.gz")
-                    assets.open("alpine.tar.gz").use { input ->
+                    val tar = java.io.File(cacheDir, "alpine.tar")
+                    assets.open("alpine.tar").use { input ->
                         tar.outputStream().use { input.copyTo(it) }
                     }
-                    val ex = ProcessBuilder("/system/bin/tar", "-xzf", tar.absolutePath, "-C", rootfs.absolutePath)
+                    val ex = ProcessBuilder("/system/bin/tar", "-xf", tar.absolutePath, "-C", rootfs.absolutePath)
                         .redirectErrorStream(true).start()
                     val log = ex.inputStream.bufferedReader().readText()
                     ex.waitFor()
