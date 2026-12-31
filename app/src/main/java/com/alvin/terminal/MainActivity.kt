@@ -38,7 +38,7 @@ class MainActivity : Activity() {
         setContentView(root)
 
         print("ALVIN TERMINAL v1\nTerminal bikinan sendiri.\n")
-        print("Perintah bawaan: help, ai, ai-key, clear\n\n$ ")
+        print("Perintah bawaan: help, ai, ai-key, js, clear\n\n$ ")
         startShell()
 
         input.setOnEditorActionListener { _, action, event ->
@@ -76,8 +76,18 @@ class MainActivity : Activity() {
         }
     }
 
+    private var jsMode = false
+    private var jsView: android.webkit.WebView? = null
+
     private fun handle(cmd: String) {
         print(cmd + "\n")
+        if (jsMode) {
+            if (cmd == "keluar") { jsMode = false; print("Keluar mode JS.
+
+$ ") }
+            else runJs(cmd)
+            return
+        }
         when {
             cmd.isEmpty() -> print("$ ")
             cmd == "clear" -> runOnUiThread { output.text = "$ " }
@@ -93,6 +103,24 @@ class MainActivity : Activity() {
                 catch (e: Exception) { print("error: ${e.message}\n") }
                 Thread.sleep(300); print("\n$ ")
             }
+        }
+    }
+
+    
+    private fun runJs(code: String) {
+        if (jsView == null) {
+            jsView = android.webkit.WebView(this)
+            jsView!!.settings.javaScriptEnabled = true
+        }
+        val wrapped = "(function(){var out=[];var console={log:function(){out.push(Array.prototype.join.call(arguments,' '))}};" +
+            "try{var r=eval(" + org.json.JSONObject.quote(code) + ");if(r!==undefined)out.push(String(r));}" +
+            "catch(e){out.push('Error: '+e.message)}return out.join('\\n');})()"
+        jsView!!.evaluateJavascript(wrapped) { value ->
+            val hasil = try {
+                if (value == null || value == "null") "" else org.json.JSONArray("[" + value + "]").getString(0)
+            } catch (e: Exception) { "" }
+            if (hasil.isNotEmpty()) print(hasil + "\n")
+            print("js> ")
         }
     }
 
