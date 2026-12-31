@@ -105,15 +105,17 @@ class MainActivity : Activity() {
         print("AI mikir...\n")
         thread {
             try {
-                val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$key")
+                val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=$key")
                 val conn = url.openConnection() as HttpURLConnection
                 conn.requestMethod = "POST"
                 conn.setRequestProperty("Content-Type", "application/json")
+                conn.setRequestProperty("x-goog-api-key", key)
                 conn.doOutput = true
                 val body = """{"contents":[{"parts":[{"text":${org.json.JSONObject.quote(question)}}]}]}"""
                 conn.outputStream.write(body.toByteArray())
                 val resp = (if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream)
                     .bufferedReader().readText()
+                if (!resp.contains("candidates")) { print("\nGoogle bilang: $resp\n\n$ "); return@thread }
                 val text = org.json.JSONObject(resp)
                     .getJSONArray("candidates").getJSONObject(0)
                     .getJSONObject("content").getJSONArray("parts")
