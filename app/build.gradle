@@ -5,6 +5,18 @@ plugins {
 }
 android {
     namespace 'com.alvin.terminal'
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.debug }
+        release { signingConfig signingConfigs.debug }
+    }
     compileSdk 34
     defaultConfig {
         applicationId 'com.alvin.terminal'
