@@ -113,7 +113,7 @@ class MainActivity : Activity() {
         }
         val wrapped = "(function(){var out=[];var console={log:function(){out.push(Array.prototype.join.call(arguments,' '))}};" +
             "try{var r=eval(" + org.json.JSONObject.quote(code) + ");if(r!==undefined)out.push(String(r));}" +
-            "catch(e){out.push('Error: '+e.message)}return out.join('\n');})()"
+            "catch(e){out.push('Error: '+e.message)}return out.join('\\n');})()"
         jsView!!.evaluateJavascript(wrapped) { value ->
             val hasil = try {
                 if (value == null || value == "null") "" else org.json.JSONArray("[" + value + "]").getString(0)
