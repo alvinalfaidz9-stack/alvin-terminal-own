@@ -35,4 +35,13 @@ echo "loader: $loader"
 [ -n "$loader" ] && cp "$loader" $ROOT/app/src/main/jniLibs/arm64-v8a/libproot-loader.so
 curl -sL --retry 3 -o $ROOT/app/src/main/assets/alpine.tar.gz \
   https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/aarch64/alpine-minirootfs-3.25.0-aarch64.tar.gz
+
+python3 << 'PYEOF'
+import pathlib
+f = pathlib.Path("app/src/main/jniLibs/arm64-v8a/libproot.so")
+b = f.read_bytes()
+b = b.replace(b"libtalloc.so.2", b"libtalloc.so" + bytes([0,0]))
+f.write_bytes(b)
+print("nama libtalloc disesuaikan")
+PYEOF
 ls -lh $ROOT/app/src/main/jniLibs/arm64-v8a/ $ROOT/app/src/main/assets/
