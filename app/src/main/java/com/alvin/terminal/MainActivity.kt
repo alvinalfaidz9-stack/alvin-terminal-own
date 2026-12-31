@@ -38,7 +38,7 @@ class MainActivity : Activity() {
         setContentView(root)
 
         print("ALVIN TERMINAL v1\nTerminal bikinan sendiri.\n")
-        print("Perintah bawaan: help, ai, ai-key, js, clear\n\n$ ")
+        print("Perintah bawaan: help, ai, ai-key, js, py, clear\n\n$ ")
         startShell()
 
         input.setOnEditorActionListener { _, action, event ->
@@ -77,10 +77,16 @@ class MainActivity : Activity() {
     }
 
     private var jsMode = false
+    private var pyMode = false
     private var jsView: android.webkit.WebView? = null
 
     private fun handle(cmd: String) {
         print(cmd + "\n")
+        if (pyMode) {
+            if (cmd == "keluar") { pyMode = false; print("Keluar mode Python.\n\n$ ") }
+            else runPy(cmd)
+            return
+        }
         if (jsMode) {
             if (cmd == "keluar") { jsMode = false; print("Keluar mode JS.\n\n$ ") }
             else runJs(cmd)
@@ -95,6 +101,7 @@ class MainActivity : Activity() {
                     .putString("gemini_key", cmd.removePrefix("ai-key ").trim()).apply()
                 print("API key tersimpan.\n\n$ ")
             }
+            cmd == "py" -> { pyMode = true; print("Mode Python. Contoh: print(2+3)\nKetik keluar buat balik.\npy> ") }
             cmd == "js" -> { jsMode = true; print("Mode JavaScript. Contoh: console.log(2+3)\nKetik keluar buat balik.\njs> ") }
             cmd.startsWith("ai ") -> askAI(cmd.removePrefix("ai "))
             else -> thread {
@@ -121,6 +128,25 @@ class MainActivity : Activity() {
             if (hasil.isNotEmpty()) print(hasil + "\n")
             print("js> ")
         }
+    }
+
+
+    private fun runPy(code: String) {
+        Thread {
+            try {
+                if (!com.chaquo.python.Python.isStarted()) {
+                    com.chaquo.python.Python.start(com.chaquo.python.android.AndroidPlatform(this))
+                }
+                val hasil = com.chaquo.python.Python.getInstance()
+                    .getModule("runner").callAttr("run", code).toString()
+                runOnUiThread {
+                    if (hasil.isNotEmpty()) print(hasil)
+                    print("py> ")
+                }
+            } catch (e: Exception) {
+                runOnUiThread { print("Error Python: " + e.message + "\npy> ") }
+            }
+        }.start()
     }
 
     private fun askAI(question: String) {
