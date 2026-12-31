@@ -19,6 +19,8 @@ class MainActivity : Activity() {
     private var shellIn: BufferedWriter? = null
     private val riwayat = mutableListOf<String>()
     private var riwayatIdx = -1
+    private lateinit var panelFile: LinearLayout
+    private lateinit var editor: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,13 +57,58 @@ class MainActivity : Activity() {
             thread { try { shellIn?.write(cmd + "\n"); shellIn?.flush() } catch (e: Exception) {} }
         }
         tombolSamping("\u2630") { output.text = "" }
-        tombolSamping("\u25a4") { jalanin("ls -la") }
+        tombolSamping("\u25a4") {
+            if (panelFile.visibility == android.view.View.VISIBLE) {
+                panelFile.visibility = android.view.View.GONE
+            } else {
+                panelFile.visibility = android.view.View.VISIBLE
+                panelFile.removeAllViews()
+                panelFile.addView(TextView(this).apply {
+                    text = "PENJELAJAH\n/root"; textSize = 8f
+                    setTextColor(Color.rgb(160,160,160)); setPadding(14,12,8,8)
+                })
+                val folder = java.io.File(filesDir, "alpine/root")
+                val isi = folder.listFiles()?.sortedBy { !it.isDirectory } ?: emptyList()
+                if (isi.isEmpty()) panelFile.addView(TextView(this).apply {
+                    text = "  (kosong)"; textSize = 8.5f
+                    setTextColor(Color.rgb(133,133,133)); setPadding(14,4,8,4)
+                })
+                for (f in isi) panelFile.addView(TextView(this).apply {
+                    text = (if (f.isDirectory) "\u25b8 " else "  ") + f.name
+                    textSize = 8.5f; setTextColor(Color.rgb(204,204,204))
+                    setPadding(14,7,8,7)
+                    setOnClickListener {
+                        if (f.isFile) {
+                            editor.text = f.name + "\n" + "-".repeat(30) + "\n" +
+                                try { f.readText().take(8000) } catch (e: Exception) { "(nggak bisa dibaca)" }
+                            editor.visibility = android.view.View.VISIBLE
+                        }
+                    }
+                })
+            }
+        }
         tombolSamping("\u2315") { input.setText("find . -name "); input.setSelection(input.text.length) }
         tombolSamping("\u2387") { jalanin("git status") }
         tombolSamping("\u25b7") { jalanin("node -v; php -v; git --version") }
         tombolSamping("\u2699") { print("\nPerintah bawaan: help, ai <tanya>, ai-key, js, py, clear\n$ ") }
         barisUtama.addView(barAktivitas, LinearLayout.LayoutParams(-2,-1))
-        barisUtama.addView(scroll, LinearLayout.LayoutParams(0,-1,1f))
+        panelFile = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(37,37,38))
+            visibility = android.view.View.GONE
+        }
+        val lebarPanel = (150 * resources.displayMetrics.density).toInt()
+        barisUtama.addView(panelFile, LinearLayout.LayoutParams(lebarPanel,-1))
+        val kolomKanan = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        editor = TextView(this).apply {
+            textSize = 8.5f; typeface = android.graphics.Typeface.MONOSPACE
+            setTextColor(Color.rgb(212,212,212)); setBackgroundColor(Color.rgb(30,30,30))
+            setPadding(16,10,16,10); visibility = android.view.View.GONE
+            setOnClickListener { visibility = android.view.View.GONE }
+        }
+        kolomKanan.addView(editor, LinearLayout.LayoutParams(-1,0,1f))
+        kolomKanan.addView(scroll, LinearLayout.LayoutParams(-1,0,1f))
+        barisUtama.addView(kolomKanan, LinearLayout.LayoutParams(0,-1,1f))
         val barMenu = TextView(this).apply {
             text = "  File   Edit   Pilihan   Tampilan   Jalankan   Terminal   Bantuan"
             textSize = 9f; setTextColor(Color.rgb(204,204,204))
