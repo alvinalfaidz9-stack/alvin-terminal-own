@@ -62,19 +62,55 @@ class MainActivity : Activity() {
     private fun startShell() {
         thread {
             try {
-                val p = ProcessBuilder("/system/bin/sh").redirectErrorStream(true)
-                    .directory(File("/sdcard")).start()
-                shellIn = BufferedWriter(OutputStreamWriter(p.outputStream))
-                val reader = BufferedReader(InputStreamReader(p.inputStream))
-                val buf = CharArray(1024)
+                val rootfs = java.io.File(filesDir, "alpine")
+                if (!java.io.File(rootfs, "bin/sh").exists()) {
+                    print("Menyiapkan Linux Alpine, sekali saja...\n")
+                    rootfs.mkdirs()
+                    val tar = java.io.File(cacheDir, "alpine.tar.gz")
+                    assets.open("alpine.tar.gz").use { input ->
+                        tar.outputStream().use { input.copyTo(it) }
+                    }
+                    val ex = ProcessBuilder("/system/bin/tar", "-xzf", tar.absolutePath, "-C", rootfs.absolutePath)
+                        .redirectErrorStream(true).start()
+                    val log = ex.inputStream.bufferedReader().readText()
+                    ex.waitFor()
+                    if (!java.io.File(rootfs, "bin/sh").exists()) {
+                        print("Ekstrak Linux gagal: " + log + "\n")
+                        return@thread
+                    }
+                    java.io.File(rootfs, "etc/resolv.conf").writeText("nameserver 8.8.8.8\nnameserver 1.1.1.1\n")
+                    java.io.File(rootfs, "etc/apk/repositories").writeText(
+                        "https://dl-cdn.alpinelinux.org/alpine/v3.25/main\n" +
+                        "https://dl-cdn.alpinelinux.org/alpine/v3.25/community\n")
+                    print("Linux siap.\n")
+                }
+                val nativeDir = applicationInfo.nativeLibraryDir
+                val pb = ProcessBuilder(
+                    nativeDir + "/libproot.so", "--link2symlink", "-0",
+                    "-r", rootfs.absolutePath,
+                    "-b", "/dev", "-b", "/proc", "-b", "/sys",
+                    "-b", "/sdcard:/sdcard",
+                    "-w", "/root", "/bin/sh", "-l")
+                pb.environment()["PROOT_LOADER"] = nativeDir + "/libproot-loader.so"
+                pb.environment()["PROOT_TMP_DIR"] = cacheDir.absolutePath
+                pb.environment()["LD_LIBRARY_PATH"] = nativeDir
+                pb.environment()["HOME"] = "/root"
+                pb.environment()["TERM"] = "xterm-256color"
+                pb.environment()["PATH"] = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+                val proc = pb.redirectErrorStream(true).start()
+                shellIn = java.io.BufferedWriter(java.io.OutputStreamWriter(proc.outputStream))
+                val reader = java.io.BufferedReader(java.io.InputStreamReader(proc.inputStream))
+                val buf = CharArray(4096)
                 while (true) {
                     val n = reader.read(buf)
                     if (n < 0) break
                     print(String(buf, 0, n))
                 }
-            } catch (e: Exception) { print("\nshell error: ${e.message}\n") }
+                print("\n[shell Linux berhenti]\n")
+            } catch (e: Exception) { print("\nshell error: " + e.message + "\n") }
         }
     }
+
 
     private var jsMode = false
     private var pyMode = false
