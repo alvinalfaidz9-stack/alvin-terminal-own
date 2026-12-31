@@ -22,11 +22,11 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.BLACK) }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(30,30,30)) }
         scroll = ScrollView(this)
         output = TextView(this).apply {
-            setTextColor(Color.rgb(0,255,120)); typeface = Typeface.MONOSPACE
-            textSize = 14f; setPadding(24,24,24,24)
+            setTextColor(Color.rgb(204,204,204)); typeface = Typeface.MONOSPACE
+            textSize = 11f; setPadding(24,24,24,24)
         }
         scroll.addView(output)
         input = EditText(this).apply {
@@ -35,12 +35,21 @@ class MainActivity : Activity() {
             typeface = Typeface.MONOSPACE; imeOptions = EditorInfo.IME_ACTION_SEND
             setSingleLine(true)
         }
-        root.addView(scroll, LinearLayout.LayoutParams(-1,0,1f))
+        val barisUtama = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val barAktivitas = TextView(this).apply {
+            text = "\u2630\n\n\u25a4\n\n\u2315\n\n\u2387\n\n\u25b7\n\n\u2699"
+            textSize = 14f; gravity = android.view.Gravity.CENTER_HORIZONTAL
+            setTextColor(Color.rgb(133,133,133)); setBackgroundColor(Color.rgb(51,51,51))
+            setPadding(10,16,10,16)
+        }
+        barisUtama.addView(barAktivitas, LinearLayout.LayoutParams(-2,-1))
+        barisUtama.addView(scroll, LinearLayout.LayoutParams(0,-1,1f))
+        root.addView(barisUtama, LinearLayout.LayoutParams(-1,0,1f))
         val barisTombol = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun tombolEkstra(label: String, aksi: () -> Unit) {
             val b = Button(this).apply {
                 text = label; textSize = 11f
-                setTextColor(Color.rgb(0,255,120)); setBackgroundColor(Color.rgb(30,30,30))
+                setTextColor(Color.rgb(204,204,204)); setBackgroundColor(Color.rgb(30,30,30))
                 setPadding(8,4,8,4)
                 setOnClickListener { aksi() }
             }
@@ -73,6 +82,12 @@ class MainActivity : Activity() {
         tombolEkstra("CTRL+L") { output.text = "" }
         root.addView(barisTombol)
         root.addView(input)
+        val statusBar = TextView(this).apply {
+            text = "  \u2387 main   Alpine 3.25   Node 26   PHP 8.5   UTF-8   LF"
+            textSize = 9f; setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(0,122,204)); setPadding(12,6,12,6)
+        }
+        root.addView(statusBar)
         setContentView(root)
 
         print("ALVIN TERMINAL v1\nTerminal bikinan sendiri.\n")
