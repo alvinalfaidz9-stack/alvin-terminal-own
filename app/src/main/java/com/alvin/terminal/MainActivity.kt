@@ -44,10 +44,11 @@ class MainActivity : Activity() {
             val b = Button(this).apply {
                 text = ikon; textSize = 15f
                 setTextColor(Color.rgb(180,180,180)); setBackgroundColor(Color.TRANSPARENT)
-                setPadding(4,10,4,10)
+                setPadding(0,10,0,10); minWidth = 0; minimumWidth = 0
                 setOnClickListener { aksi() }
             }
-            barAktivitas.addView(b)
+            val lebar = (46 * resources.displayMetrics.density).toInt()
+            barAktivitas.addView(b, LinearLayout.LayoutParams(lebar, -2))
         }
         fun jalanin(cmd: String) {
             print("$ " + cmd + "\n")
@@ -55,7 +56,7 @@ class MainActivity : Activity() {
         }
         tombolSamping("\u2630") { output.text = "" }
         tombolSamping("\u25a4") { jalanin("ls -la") }
-        tombolSamping("\u2315") { input.setText("find . -name \"*\"*"); input.setSelection(14) }
+        tombolSamping("\u2315") { input.setText("find . -name "); input.setSelection(input.text.length) }
         tombolSamping("\u2387") { jalanin("git status") }
         tombolSamping("\u25b7") { jalanin("node -v; php -v; git --version") }
         tombolSamping("\u2699") { print("\nPerintah bawaan: help, ai <tanya>, ai-key, js, py, clear\n$ ") }
