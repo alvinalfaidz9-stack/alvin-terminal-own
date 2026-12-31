@@ -1,6 +1,7 @@
 #!/bin/bash
 set -e
 ROOT=$PWD
+export ROOT
 mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/assets
 rm -rf /tmp/debs && mkdir -p /tmp/debs && cd /tmp/debs
 curl -s https://packages.termux.dev/apt/termux-main/dists/stable/main/binary-aarch64/Packages -o Packages
@@ -37,8 +38,8 @@ curl -sL --retry 3 -o $ROOT/app/src/main/assets/alpine.tar.gz \
   https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/aarch64/alpine-minirootfs-3.25.0-aarch64.tar.gz
 
 python3 << 'PYEOF'
-import pathlib
-f = pathlib.Path("app/src/main/jniLibs/arm64-v8a/libproot.so")
+import pathlib, os
+f = pathlib.Path(os.environ["ROOT"] + "/app/src/main/jniLibs/arm64-v8a/libproot.so")
 b = f.read_bytes()
 b = b.replace(b"libtalloc.so.2", b"libtalloc.so" + bytes([0,0]))
 f.write_bytes(b)
