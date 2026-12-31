@@ -63,7 +63,7 @@ class MainActivity : Activity() {
         thread {
             try {
                 val rootfs = java.io.File(filesDir, "alpine")
-                if (!java.io.File(rootfs, "bin/sh").exists()) {
+                if (!java.io.File(rootfs, "bin/busybox").exists()) {
                     print("Menyiapkan Linux Alpine, sekali saja...\n")
                     rootfs.mkdirs()
                     val tar = java.io.File(cacheDir, "alpine.tar")
@@ -74,7 +74,7 @@ class MainActivity : Activity() {
                         .redirectErrorStream(true).start()
                     val log = ex.inputStream.bufferedReader().readText()
                     ex.waitFor()
-                    if (!java.io.File(rootfs, "bin/sh").exists()) {
+                    if (!java.io.File(rootfs, "bin/busybox").exists()) {
                         print("Ekstrak Linux gagal: " + log + "\n")
                         return@thread
                     }
